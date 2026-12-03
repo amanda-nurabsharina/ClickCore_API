@@ -22,7 +22,7 @@ type Plan struct {
 	Code         string          `gorm:"size:50;uniqueIndex;not null" json:"code"`
 	Name         string          `gorm:"size:120;not null" json:"name"`
 	Product      string          `gorm:"size:30;not null" json:"product"`
-	PriceIDR     int64           `gorm:"not null" json:"price_idr"`
+	PriceIDR     int64           `gorm:"column:price_idr;not null" json:"price_idr"`
 	BillingCycle string          `gorm:"size:20;not null" json:"billing_cycle"`
 	LimitsJSON   json.RawMessage `gorm:"type:jsonb;default:'{}'" json:"limits_json"`
 	IsActive     bool            `gorm:"default:true" json:"is_active"`
@@ -50,7 +50,7 @@ type Invoice struct {
 	SubscriptionID  *uint64    `json:"subscription_id,omitempty"`
 	PlanID          uint64     `gorm:"not null" json:"plan_id"`
 	Plan            *Plan      `gorm:"foreignKey:PlanID" json:"plan,omitempty"`
-	AmountIDR       int64      `gorm:"not null" json:"amount_idr"`
+	AmountIDR       int64      `gorm:"column:amount_idr;not null" json:"amount_idr"`
 	Status          string     `gorm:"size:30;default:'unpaid'" json:"status"`
 	PaymentProvider string     `gorm:"size:40;default:'manual_transfer'" json:"payment_provider"`
 	SenderBankOwner string     `gorm:"size:255" json:"sender_bank_owner"`

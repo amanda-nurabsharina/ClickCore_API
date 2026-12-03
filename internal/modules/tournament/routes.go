@@ -36,6 +36,8 @@ func RegisterRoutes(v1 fiber.Router, db *gorm.DB, cfg *config.Config) {
 	protected.Get("/meets", middleware.RequirePermission("tournament.meet.read"), meetH.List)
 	protected.Post("/meets", middleware.RequirePermission("tournament.meet.write"), meetH.Save)
 	protected.Post("/meets/:id/submit", middleware.RequirePermission("tournament.meet.write"), meetH.Submit)
+	protected.Get("/meets/:id/cms", middleware.RequirePermission("tournament.meet.read"), meetH.GetMeetCMS)
+	protected.Post("/meets/:id/cms", middleware.RequirePermission("tournament.meet.write"), meetH.SaveMeetCMS)
 	protected.Put("/meets/:id/lock-buku-acara", middleware.RequirePermission("tournament.heatsheet.write"), meetH.ToggleLockBukuAcara)
 	protected.Put("/meets/:id/publish-buku-acara", middleware.RequirePermission("tournament.heatsheet.write"), meetH.TogglePublishBukuAcara)
 
@@ -59,10 +61,14 @@ func RegisterRoutes(v1 fiber.Router, db *gorm.DB, cfg *config.Config) {
 	protected.Put("/registrations/:id/result", middleware.RequirePermission("tournament.result.write"), resH.Record)
 	protected.Get("/race-results/logs", middleware.RequirePermission("tournament.result.read"), resH.Logs)
 
-	// Public registration endpoints
+	// Public registration & Hub meet endpoints
 	pubReg := v1.Group("/public/register")
 	pubReg.Post("/:slug", regH.PublicRegister)
 	pubReg.Get("/status/:code", regH.CheckStatus)
+
+	pubHub := v1.Group("/public/hub")
+	pubHub.Get("/meets/:slug", resH.PublicMeetDetail)
+	pubHub.Get("/meets/:slug/live-stream", resH.LiveStreamSSE)
 
 	// Console tournament approval endpoints (Platform Admin only)
 	con := v1.Group("/console",

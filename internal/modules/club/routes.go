@@ -2,6 +2,7 @@ package club
 
 import (
 	"clickcore-api/internal/modules/club/coach"
+	"clickcore-api/internal/modules/club/entry"
 	"clickcore-api/internal/modules/club/finance"
 	"clickcore-api/internal/modules/club/member"
 	"clickcore-api/internal/modules/club/payroll"
@@ -94,4 +95,9 @@ func RegisterRoutes(v1 fiber.Router, db *gorm.DB, cfg *config.Config) {
 	protected.Post("/reports", middleware.RequirePermission("club.report.write"), repH.Create)
 	protected.Put("/reports/:id", middleware.RequirePermission("club.report.write"), repH.Update)
 	protected.Delete("/reports/:id", middleware.RequirePermission("club.report.write"), repH.Delete)
+
+	// Team Entry to Published Tournaments
+	entH := entry.NewHandler(db)
+	protected.Get("/tournaments", middleware.RequirePermission("club.member.read"), entH.ListPublishedMeets)
+	protected.Post("/team-entry", middleware.RequirePermission("club.member.write"), entH.SubmitTeamEntry)
 }

@@ -195,3 +195,61 @@ func (h *Handler) ConsoleReject(c *fiber.Ctx) error {
 	}
 	return response.OK(c, t, "tournament rejected")
 }
+
+// --- Meet Page CMS (owner_type = 'tournament', displayed on ClickCore Hub) ---
+
+func (h *Handler) GetMeetCMS(c *fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "invalid id")
+	}
+	ctx := c.UserContext()
+	var t Tournament
+	if err := h.db.WithContext(ctx).Scopes(tenant.Scope(ctx)).First(&t, id).Error; err != nil {
+		return response.Error(c, fiber.StatusNotFound, "tournament not found")
+	}
+	var site map[string]any
+	h.db.WithContext(ctx).Table("cms_sites").Where("owner_type = ? AND owner_id = ?", "tournament", t.ID).Take(&site)
+	return response.OK(c, fiber.Map{"tournament": t, "cms": site})
+}
+
+func (h *Handler) SaveMeetCMS(c *fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "invalid id")
+	}
+	ctx := c.UserContext()
+	var t Tournament
+	if err := h.db.WithContext(ctx).Scopes(tenant.Scope(ctx)).First(&t, id).Error; err != nil {
+		return response.Error(c, fiber.StatusNotFound, "tournament not found")
+	}
+	var body struct {
+		AppName           string `json:"app_name"`
+		AppTagline        string `json:"app_tagline"`
+		LogoURL           string `json:"logo_url"`
+		WANumber          string `json:"wa_number"`
+		Email             string `json:"email"`
+		Address           string `json:"address"`
+		FooterDescription string `json:"footer_description"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "invalid body")
+	}
+	err = h.db.WithContext(ctx).Exec(`
+		INSERT INTO cms_sites (owner_type, owner_id, app_name, app_tagline, logo_url, wa_number, email, address, footer_description, updated_at)
+		VALUES ('tournament', ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+		ON CONFLICT (owner_type, owner_id) DO UPDATE SET
+			app_name = EXCLUDED.app_name,
+			app_tagline = EXCLUDED.app_tagline,
+			logo_url = EXCLUDED.logo_url,
+			wa_number = EXCLUDED.wa_number,
+			email = EXCLUDED.email,
+			address = EXCLUDED.address,
+			footer_description = EXCLUDED.footer_description,
+			updated_at = NOW()
+	`, t.ID, body.AppName, body.AppTagline, body.LogoURL, body.WANumber, body.Email, body.Address, body.FooterDescription).Error
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+	return response.OK(c, body, "meet page CMS saved")
+}

@@ -52,9 +52,9 @@ func New(cfg *config.Config, db *gorm.DB) *fiber.App {
 
 	v1 := app.Group("/api/v1")
 	core.RegisterRoutes(v1, coreSvc, cfg)
-	cms.RegisterRoutes(v1)
-	club.RegisterRoutes(v1)
-	tournament.RegisterRoutes(v1)
+	cms.RegisterRoutes(v1, db, coreRepo, cfg)
+	club.RegisterRoutes(v1, db, cfg)
+	tournament.RegisterRoutes(v1, db, cfg)
 	hub.RegisterRoutes(v1)
 	console.RegisterRoutes(v1, coreSvc, coreRepo, cfg)
 

@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"clickcore-api/internal/modules/core"
 	"clickcore-api/internal/platform/tenant"
 	"clickcore-api/internal/shared/response"
 
@@ -84,6 +85,9 @@ func (h *Handler) Create(c *fiber.Ctx) error {
 	var m ClubMember
 	if err := c.BodyParser(&m); err != nil || m.FullName == "" || m.MemberNumber == "" {
 		return response.Error(c, fiber.StatusBadRequest, "full_name and member_number are required")
+	}
+	if err := core.CheckTenantMemberLimit(ctx, h.db, info.ID); err != nil {
+		return response.Error(c, fiber.StatusForbidden, err.Error())
 	}
 	m.ID = 0
 	m.TenantID = info.ID
@@ -173,6 +177,9 @@ func (h *Handler) BulkImport(c *fiber.Ctx) error {
 	inserted := 0
 	skipped := 0
 	for _, m := range req.Members {
+		if err := core.CheckTenantMemberLimit(ctx, h.db, info.ID); err != nil {
+			return response.Error(c, fiber.StatusForbidden, err.Error())
+		}
 		if m.FullName == "" || m.MemberNumber == "" {
 			skipped++
 			continue

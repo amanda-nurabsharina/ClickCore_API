@@ -32,6 +32,25 @@ func RegisterRoutes(v1 fiber.Router, svc *Service, cfg *config.Config) {
 	coreGroup.Delete("/roles/:id", middleware.RequirePermission("core.role.write"), h.DeleteRole)
 	coreGroup.Get("/memberships", middleware.RequirePermission("core.user.read"), h.ListMemberships)
 
+	// Billing & Manual Subscription
+	bh := NewBillingHandler(svc.repo.DB(), svc, h)
+	coreGroup.Get("/billing", bh.GetTenantBilling)
+	coreGroup.Post("/billing/upgrade", bh.CreateUpgradeInvoice)
+	coreGroup.Post("/billing/invoices/:id/confirm", bh.SubmitManualProof)
+
+	// Public SaaS plans & self-serve signup (14-day trial)
+	v1.Get("/public/hub/plans", bh.PublicListPlans)
+	v1.Post("/public/signup", bh.PublicSignup)
+
+	// Console Billing Approval (Platform Admin)
+	conBilling := v1.Group("/console/billing",
+		middleware.RequireAuth(cfg.JWTAccessSecret),
+		middleware.RequirePlatformAdmin(),
+	)
+	conBilling.Get("/invoices", bh.ConsoleListInvoices)
+	conBilling.Post("/invoices/:id/approve", bh.ConsoleApproveInvoice)
+	conBilling.Post("/invoices/:id/reject", bh.ConsoleRejectInvoice)
+
 	// Public host resolver for club-site
 	pubSite := v1.Group("/public/site")
 	pubSite.Get("/resolve", h.ResolvePublicSite)

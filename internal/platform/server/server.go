@@ -55,7 +55,7 @@ func New(cfg *config.Config, db *gorm.DB) *fiber.App {
 	cms.RegisterRoutes(v1, db, coreRepo, cfg)
 	club.RegisterRoutes(v1, db, cfg)
 	tournament.RegisterRoutes(v1, db, cfg)
-	hub.RegisterRoutes(v1)
+	hub.RegisterRoutes(v1, db, cfg)
 	console.RegisterRoutes(v1, coreSvc, coreRepo, cfg)
 
 	return app

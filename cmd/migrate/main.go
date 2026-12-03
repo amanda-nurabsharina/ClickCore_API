@@ -61,6 +61,7 @@ func main() {
 	}
 
 	seedPlatformAdminIfConfigured(db)
+	seedMascAdminIfNeeded(db)
 	log.Println("All migrations up to date.")
 }
 
@@ -90,4 +91,55 @@ func seedPlatformAdminIfConfigured(db *gorm.DB) {
 		log.Fatalf("seed platform admin: %v", err)
 	}
 	log.Printf("Seeded initial platform admin: %s", email)
+}
+
+func seedMascAdminIfNeeded(db *gorm.DB) {
+	email := os.Getenv("MASC_ADMIN_EMAIL")
+	pass := os.Getenv("MASC_ADMIN_PASSWORD")
+	if email == "" && os.Getenv("APP_ENV") == "development" {
+		email = "masc@clickcore.id"
+		pass = "admin12345"
+	}
+	if email == "" || pass == "" {
+		return
+	}
+
+	var mascTenant core.Tenant
+	if err := db.Where("slug = ?", "masc").First(&mascTenant).Error; err != nil {
+		return
+	}
+	var adminRole core.Role
+	if err := db.Where("tenant_id = ? AND name = ?", mascTenant.ID, "Tenant Admin").First(&adminRole).Error; err != nil {
+		return
+	}
+
+	var u core.User
+	if err := db.Where("LOWER(email) = LOWER(?)", email).First(&u).Error; err != nil {
+		hash, err := auth.HashPassword(pass)
+		if err != nil {
+			log.Fatalf("hash masc admin password: %v", err)
+		}
+		u = core.User{
+			Email:        email,
+			Username:     "masc_admin",
+			PasswordHash: hash,
+			FullName:     "Admin MASC Swim Club",
+			Status:       "active",
+		}
+		if err := db.Create(&u).Error; err != nil {
+			log.Fatalf("seed masc admin: %v", err)
+		}
+	}
+
+	var memCount int64
+	db.Model(&core.TenantMembership{}).Where("tenant_id = ? AND user_id = ?", mascTenant.ID, u.ID).Count(&memCount)
+	if memCount == 0 {
+		db.Create(&core.TenantMembership{
+			TenantID: mascTenant.ID,
+			UserID:   u.ID,
+			RoleID:   adminRole.ID,
+			Status:   "active",
+		})
+		log.Printf("Seeded MASC pioneer admin: %s (club + tournament lifetime)", email)
+	}
 }

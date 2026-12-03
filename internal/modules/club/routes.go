@@ -32,6 +32,7 @@ func RegisterRoutes(v1 fiber.Router, db *gorm.DB, cfg *config.Config) {
 	protected.Get("/members", middleware.RequirePermission("club.member.read"), memH.List)
 	protected.Get("/members/:id", middleware.RequirePermission("club.member.read"), memH.Get)
 	protected.Post("/members", middleware.RequirePermission("club.member.write"), memH.Create)
+	protected.Post("/members/import", middleware.RequirePermission("club.member.write"), memH.BulkImport)
 	protected.Put("/members/:id", middleware.RequirePermission("club.member.write"), memH.Update)
 	protected.Delete("/members/:id", middleware.RequirePermission("club.member.write"), memH.Delete)
 	protected.Get("/members/:id/speed-history", middleware.RequirePermission("club.member.read"), memH.SpeedHistory)

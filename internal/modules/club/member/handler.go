@@ -156,3 +156,52 @@ func (h *Handler) SpeedHistory(c *fiber.Ctx) error {
 
 	return response.OK(c, rows)
 }
+
+func (h *Handler) BulkImport(c *fiber.Ctx) error {
+	ctx := c.UserContext()
+	info, ok := tenant.FromContext(ctx)
+	if !ok {
+		return response.Error(c, fiber.StatusForbidden, "missing tenant context")
+	}
+	var req struct {
+		Members []ClubMember `json:"members"`
+	}
+	if err := c.BodyParser(&req); err != nil || len(req.Members) == 0 {
+		return response.Error(c, fiber.StatusBadRequest, "members array is required")
+	}
+
+	inserted := 0
+	skipped := 0
+	for _, m := range req.Members {
+		if m.FullName == "" || m.MemberNumber == "" {
+			skipped++
+			continue
+		}
+		if m.Gender != "PUTRA" && m.Gender != "PUTRI" {
+			m.Gender = "PUTRA"
+		}
+		if m.Status == "" {
+			m.Status = "active"
+		}
+		m.ID = 0
+		m.TenantID = info.ID
+		var existing int64
+		h.db.WithContext(ctx).Model(&ClubMember{}).
+			Where("tenant_id = ? AND member_number = ?", info.ID, m.MemberNumber).
+			Count(&existing)
+		if existing > 0 {
+			skipped++
+			continue
+		}
+		if err := h.db.WithContext(ctx).Create(&m).Error; err != nil {
+			skipped++
+			continue
+		}
+		inserted++
+	}
+
+	return response.OK(c, fiber.Map{
+		"inserted": inserted,
+		"skipped":  skipped,
+	}, "bulk import completed")
+}

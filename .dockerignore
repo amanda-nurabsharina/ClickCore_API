@@ -1,0 +1,7 @@
+.git
+.env
+*.exe
+*.db
+bin/
+tmp/
+wa-gateway/

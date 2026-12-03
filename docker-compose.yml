@@ -1,0 +1,94 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clickcore_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgrespassword}
+      POSTGRES_DB: ${DB_NAME:-clickcore}
+    ports:
+      - "${PORT_DB:-5432}:5432"
+    volumes:
+      - clickcore_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-clickcore}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: clickcore_redis
+    restart: unless-stopped
+    ports:
+      - "${PORT_REDIS:-6379}:6379"
+    volumes:
+      - clickcore_redis_data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: clickcore_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+    ports:
+      - "${PORT_MINIO:-9000}:9000"
+      - "${PORT_MINIO_CONSOLE:-9001}:9001"
+    volumes:
+      - clickcore_minio_data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clickcore_api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    env_file:
+      - .env.example
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      S3_ENDPOINT: http://minio:9000
+      WA_GATEWAY_URL: http://wa-gateway:5001
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clickcore_worker
+    restart: unless-stopped
+    command: ["/app/worker"]
+    env_file:
+      - .env.example
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      WA_GATEWAY_URL: http://wa-gateway:5001
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  wa-gateway:
+    build:
+      context: ./wa-gateway
+      dockerfile: Dockerfile
+    container_name: clickcore_wa_gateway
+    restart: unless-stopped
+    ports:
+      - "${PORT_WA:-5001}:5001"
+    volumes:
+      - clickcore_wa_sessions:/app/sessions
+
+volumes:
+  clickcore_pg_data:
+  clickcore_redis_data:
+  clickcore_minio_data:
+  clickcore_wa_sessions:

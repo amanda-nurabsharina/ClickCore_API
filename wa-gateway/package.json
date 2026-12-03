@@ -1,0 +1,17 @@
+{
+  "name": "clickcore-wa-gateway",
+  "version": "0.1.0",
+  "description": "Multi-tenant WhatsApp Gateway (Baileys) for ClickCore Platform",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.19",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "pino": "^9.2.0",
+    "qrcode": "^1.5.3"
+  }
+}

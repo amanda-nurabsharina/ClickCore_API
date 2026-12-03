@@ -1,0 +1,9 @@
+.env
+*.exe
+*.db
+*.log
+bin/
+tmp/
+uploads/
+wa-gateway/node_modules/
+wa-gateway/sessions/

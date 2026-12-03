@@ -71,11 +71,11 @@ func RegisterRoutes(v1 fiber.Router, db *gorm.DB, cfg *config.Config) {
 	pubHub.Get("/meets/:slug/live-stream", resH.LiveStreamSSE)
 
 	// Console tournament approval endpoints (Platform Admin only)
-	con := v1.Group("/console",
+	con := v1.Group("/console/tournaments",
 		middleware.RequireAuth(cfg.JWTAccessSecret),
 		middleware.RequirePlatformAdmin(),
 	)
-	con.Get("/tournaments/pending", meetH.ConsoleListPending)
-	con.Post("/tournaments/:id/approve", meetH.ConsoleApprove)
-	con.Post("/tournaments/:id/reject", meetH.ConsoleReject)
+	con.Get("/pending", meetH.ConsoleListPending)
+	con.Post("/:id/approve", meetH.ConsoleApprove)
+	con.Post("/:id/reject", meetH.ConsoleReject)
 }

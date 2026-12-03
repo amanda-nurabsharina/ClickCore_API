@@ -40,12 +40,17 @@ func RegisterRoutes(v1 fiber.Router, db *gorm.DB, cfg *config.Config) {
 	tourPub.Post("/meets/:id/publish-results", middleware.RequirePermission("tournament.result.write"), athH.SyncTournamentResults)
 
 	// Console Hub CMS & Athlete Merge
-	con := v1.Group("/console",
+	conHub := v1.Group("/console/hub",
 		middleware.RequireAuth(cfg.JWTAccessSecret),
 		middleware.RequirePlatformAdmin(),
 	)
-	con.Get("/hub/cms", cntH.ConsoleGetCMS)
-	con.Post("/hub/cms/site", cntH.ConsoleSaveSite)
-	con.Post("/hub/posts", cntH.ConsoleSavePost)
-	con.Post("/athletes/merge", athH.ConsoleMerge)
+	conHub.Get("/cms", cntH.ConsoleGetCMS)
+	conHub.Post("/cms/site", cntH.ConsoleSaveSite)
+	conHub.Post("/posts", cntH.ConsoleSavePost)
+
+	conAth := v1.Group("/console/athletes",
+		middleware.RequireAuth(cfg.JWTAccessSecret),
+		middleware.RequirePlatformAdmin(),
+	)
+	conAth.Post("/merge", athH.ConsoleMerge)
 }

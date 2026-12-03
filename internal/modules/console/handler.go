@@ -131,3 +131,54 @@ func (h *Handler) UpsertEntitlement(c *fiber.Ctx) error {
 	}
 	return response.OK(c, ent, "entitlement saved")
 }
+
+func (h *Handler) GetDomainConfig(c *fiber.Ctx) error {
+	ctx := c.UserContext()
+	baseDomain := h.coreSvc.GetClubBaseDomain(ctx)
+	clubs, err := h.coreSvc.ListClubDomains(ctx)
+	if err != nil {
+		return response.Error(c, fiber.StatusInternalServerError, err.Error())
+	}
+	return response.OK(c, fiber.Map{
+		"club_base_domain": baseDomain,
+		"wildcard_pattern": "*." + baseDomain,
+		"reserved_slugs":   core.ReservedSlugsList(),
+		"clubs":            clubs,
+	})
+}
+
+func (h *Handler) UpdateDomainConfig(c *fiber.Ctx) error {
+	var body struct {
+		ClubBaseDomain string `json:"club_base_domain"`
+		SyncExisting   bool   `json:"sync_existing"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "invalid body")
+	}
+	domain, synced, err := h.coreSvc.UpdateClubBaseDomain(c.UserContext(), body.ClubBaseDomain, body.SyncExisting)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+	return response.OK(c, fiber.Map{
+		"club_base_domain": domain,
+		"synced_tenants":   synced,
+	}, "domain config updated")
+}
+
+func (h *Handler) UpdateTenantSubdomain(c *fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "invalid tenant id")
+	}
+	var body struct {
+		Slug string `json:"slug"`
+	}
+	if err := c.BodyParser(&body); err != nil || body.Slug == "" {
+		return response.Error(c, fiber.StatusBadRequest, "slug is required")
+	}
+	row, err := h.coreSvc.UpdateTenantSubdomain(c.UserContext(), id, body.Slug)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+	return response.OK(c, row, "subdomain updated")
+}

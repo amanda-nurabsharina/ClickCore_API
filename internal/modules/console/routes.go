@@ -27,5 +27,8 @@ func RegisterRoutes(v1 fiber.Router, coreSvc *core.Service, coreRepo *core.Repos
 	protected.Get("/tenants/:id", h.GetTenant)
 	protected.Patch("/tenants/:id", h.UpdateTenant)
 	protected.Post("/tenants/:id/domains", h.AddDomain)
+	protected.Put("/tenants/:id/subdomain", h.UpdateTenantSubdomain)
 	protected.Post("/tenants/:id/entitlements", h.UpsertEntitlement)
+	protected.Get("/domains/config", h.GetDomainConfig)
+	protected.Put("/domains/config", h.UpdateDomainConfig)
 }

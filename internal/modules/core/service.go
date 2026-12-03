@@ -222,8 +222,8 @@ func (s *Service) CreateTenant(ctx context.Context, req CreateTenantRequest) (*T
 			return err
 		}
 
-		// Primary subdomain: {slug}.{BASE_DOMAIN}
-		host := fmt.Sprintf("%s.%s", slug, s.cfg.BaseDomain)
+		// Primary subdomain: {slug}.{club_base_domain}
+		host := fmt.Sprintf("%s.%s", slug, s.GetClubBaseDomain(ctx))
 		now := time.Now().UTC()
 		if err := tx.Create(&TenantDomain{
 			TenantID:   created.ID,

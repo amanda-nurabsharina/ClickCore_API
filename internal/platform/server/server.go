@@ -30,7 +30,9 @@ func New(cfg *config.Config, db *gorm.DB) *fiber.App {
 	app.Use(recover.New())
 	app.Use(requestid.New())
 	app.Use(logger.New())
+	app.Use(middleware.SecurityHeaders())
 	app.Use(middleware.CORS(cfg.AllowedOrigins, cfg.BaseDomain))
+	app.Use(middleware.RateLimiter(240, time.Minute))
 
 	app.Get("/health", func(c *fiber.Ctx) error {
 		dbStatus := "disconnected"

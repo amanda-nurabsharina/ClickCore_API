@@ -7,8 +7,12 @@ import (
 	"path/filepath"
 	"sort"
 
+	"clickcore-api/internal/modules/core"
+	"clickcore-api/internal/platform/auth"
 	"clickcore-api/internal/platform/config"
 	"clickcore-api/internal/platform/database"
+
+	"gorm.io/gorm"
 )
 
 func main() {
@@ -55,5 +59,35 @@ func main() {
 		}
 		fmt.Printf("Applied %s\n", version)
 	}
+
+	seedPlatformAdminIfConfigured(db)
 	log.Println("All migrations up to date.")
+}
+
+func seedPlatformAdminIfConfigured(db *gorm.DB) {
+	email := os.Getenv("PLATFORM_ADMIN_EMAIL")
+	pass := os.Getenv("PLATFORM_ADMIN_PASSWORD")
+	if email == "" || pass == "" {
+		return
+	}
+	var existing core.User
+	if err := db.Where("LOWER(email) = LOWER(?)", email).First(&existing).Error; err == nil {
+		return
+	}
+	hash, err := auth.HashPassword(pass)
+	if err != nil {
+		log.Fatalf("hash platform admin password: %v", err)
+	}
+	admin := core.User{
+		Email:           email,
+		Username:        "platform_admin",
+		PasswordHash:    hash,
+		FullName:        "ClickCore Platform Admin",
+		IsPlatformAdmin: true,
+		Status:          "active",
+	}
+	if err := db.Create(&admin).Error; err != nil {
+		log.Fatalf("seed platform admin: %v", err)
+	}
+	log.Printf("Seeded initial platform admin: %s", email)
 }
